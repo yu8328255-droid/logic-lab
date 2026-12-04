@@ -1,0 +1,9 @@
+{
+  "appId": "com.logiclab.puzzles",
+  "appName": "思维逻辑馆",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false,
+    "backgroundColor": "#0f172a"
+  }
+}

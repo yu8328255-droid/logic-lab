@@ -1,0 +1,19 @@
+{
+  "name": "思维逻辑馆 · LogicLab",
+  "short_name": "思维逻辑馆",
+  "description": "10款纯逻辑推理训练小游戏合集，内置图文并茂的新手教程与两级智能推导提示。",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "resources/icon.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

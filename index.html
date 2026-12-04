@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>思维逻辑馆 · LogicLab</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="app-root" class="app-root">
+    <!-- ==================== HOME HUB ==================== -->
+    <section id="home-view" class="home-view">
+      <header class="hub-header">
+        <div class="hub-brand">
+          <div class="hub-logo" aria-hidden="true">🧠</div>
+          <div>
+            <h1 class="hub-title">思维逻辑馆</h1>
+            <p class="hub-subtitle">10款纯逻辑推理训练 · 图文教程 + 两级推导提示</p>
+          </div>
+        </div>
+        <div class="hub-actions">
+          <button type="button" class="icon-btn js-sound-toggle" aria-label="切换音效">🔊</button>
+          <button type="button" class="icon-btn js-theme-toggle" aria-label="切换主题">☀️</button>
+          <button type="button" id="btn-open-stats" class="icon-btn" title="训练战绩" aria-label="训练战绩">📊</button>
+        </div>
+      </header>
+
+      <div class="hub-metrics">
+        <div class="metric-item">
+          <span class="metric-label">累计破局</span>
+          <strong id="hub-total-solved" class="metric-val">0</strong>
+        </div>
+        <div class="metric-item">
+          <span class="metric-label">连续训练</span>
+          <strong id="hub-streak-days" class="metric-val">0 天</strong>
+        </div>
+        <div class="metric-item metric-wide">
+          <div class="metric-row">
+            <span class="metric-label">题库探索度</span>
+            <strong id="hub-mastered-count" class="metric-val">0/10</strong>
+          </div>
+          <div class="progress-track">
+            <div id="hub-mastery-bar" class="progress-fill" style="width:0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="daily-pick-card" class="daily-pick-card"></div>
+
+      <div id="category-chips" class="category-chips" role="tablist" aria-label="思维分类筛选"></div>
+
+      <div id="game-grid" class="game-grid"></div>
+    </section>
+
+    <!-- ==================== GAME VIEW ==================== -->
+    <section id="game-view" class="game-view hidden">
+      <header class="game-topbar">
+        <button type="button" id="btn-back-home" class="top-back-btn">← 返回</button>
+        <div class="top-title-group">
+          <div id="game-top-title" class="game-top-title">游戏</div>
+          <div id="game-top-meta" class="game-top-meta">逻辑训练</div>
+        </div>
+        <div class="top-right-btns">
+          <button type="button" id="btn-game-tutorial" class="top-action-btn tut">📖 教程</button>
+          <button type="button" id="btn-game-hint" class="top-action-btn hint">💡 提示</button>
+        </div>
+      </header>
+
+      <div id="tutorial-nudge" class="tutorial-nudge hidden">
+        <span>👋 首次体验这款游戏？先花 30 秒看图文教程，掌握核心破局心法！</span>
+        <div class="nudge-btns">
+          <button type="button" id="btn-nudge-open" class="btn-nudge-go">看教程</button>
+          <button type="button" id="btn-nudge-dismiss" class="btn-nudge-skip" aria-label="关闭提醒">✕</button>
+        </div>
+      </div>
+
+      <div id="hint-banner" class="hint-banner hidden" aria-live="polite"></div>
+
+      <main id="game-stage" class="game-stage"></main>
+    </section>
+  </div>
+
+  <!-- ==================== TUTORIAL MODAL ==================== -->
+  <div id="tutorial-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="tut-title">
+    <div class="modal-sheet tut-sheet">
+      <div class="modal-head">
+        <h2 id="tut-title" class="modal-title">教程</h2>
+        <button type="button" id="tut-close" class="modal-close-btn" aria-label="关闭教程">✕</button>
+      </div>
+      <div class="tut-tabs">
+        <button type="button" class="tut-tab-btn active" data-tut-tab="pages">📘 图文分步教学</button>
+        <button type="button" class="tut-tab-btn" data-tut-tab="cheatsheet">⚡ 高手心法速查</button>
+      </div>
+      <div id="tut-body" class="tut-body"></div>
+      <div id="tut-footer-nav" class="tut-footer">
+        <button type="button" id="tut-prev" class="btn-secondary">← 上一页</button>
+        <div id="tut-dots" class="tut-dots"></div>
+        <button type="button" id="tut-next" class="btn-primary">下一页 →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== WIN MODAL ==================== -->
+  <div id="win-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="win-title">
+    <div class="modal-card win-card">
+      <div class="win-burst" aria-hidden="true">🏆</div>
+      <h2 id="win-title" class="win-title">推理成功！</h2>
+      <p id="win-stats" class="win-stats"></p>
+      <div id="win-takeaway" class="win-takeaway"></div>
+      <div class="win-actions">
+        <button type="button" id="win-next-btn" class="btn-primary">下一关 →</button>
+        <button type="button" id="win-replay-btn" class="btn-secondary">再来一局</button>
+        <button type="button" id="win-home-btn" class="btn-ghost">返回大厅</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== STATS MODAL ==================== -->
+  <div id="stats-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stats-title">
+    <div class="modal-card stats-card">
+      <div class="modal-head">
+        <h2 id="stats-title" class="modal-title">📊 训练战绩</h2>
+        <button type="button" id="stats-close" class="modal-close-btn" aria-label="关闭战绩">✕</button>
+      </div>
+      <p id="stats-summary" class="stats-summary"></p>
+      <div id="stats-list" class="stats-list"></div>
+      <div class="stats-footer">
+        <button type="button" id="stats-reset-btn" class="btn-danger-outline">清空记录</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="app-toast" class="app-toast" role="status" aria-live="polite"></div>
+
+  <!-- Core Scripts -->
+  <script src="js/core/storage.js"></script>
+  <script src="js/core/audio.js"></script>
+  <script src="js/core/tutorial.js"></script>
+  <script src="js/core/app.js"></script>
+
+  <!-- Shared Solvers -->
+  <script src="js/lib/minesweeper-solver.js"></script>
+
+  <!-- 10 Logic Games -->
+  <script src="js/games/bulls-cows.js"></script>
+  <script src="js/games/idiom-wordle.js"></script>
+  <script src="js/games/nonogram.js"></script>
+  <script src="js/games/killer-sudoku.js"></script>
+  <script src="js/games/tents.js"></script>
+  <script src="js/games/minesweeper.js"></script>
+  <script src="js/games/zebra-detective.js"></script>
+  <script src="js/games/knights-knaves.js"></script>
+  <script src="js/games/lights-out.js"></script>
+  <script src="js/games/sokoban.js"></script>
+</body>
+</html>

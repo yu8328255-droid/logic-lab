@@ -1,0 +1,20 @@
+{
+  "name": "logic-lab",
+  "version": "1.0.0",
+  "description": "思维逻辑馆 - 10款纯逻辑推理训练小游戏合集 (支持详细图文教程与两级智能推导提示)",
+  "private": true,
+  "scripts": {
+    "prepare:www": "node scripts/sync-www.js",
+    "android:init": "npm run prepare:www && npx cap add android && npx capacitor-assets generate --android",
+    "android:sync": "npm run prepare:www && npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.0"
+  }
+}
