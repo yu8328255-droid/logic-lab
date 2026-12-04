@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>LogicLab 自动化逻辑与题库自测</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #0f172a; color: #f1f5f9; padding: 20px; line-height: 1.5; }
+    .summary { padding: 14px 18px; border-radius: 12px; font-weight: 800; font-size: 18px; margin-bottom: 16px; }
+    .summary.pass { background: rgba(16, 185, 129, 0.2); border: 1px solid #10b981; color: #6ee7b7; }
+    .summary.fail { background: rgba(244, 63, 94, 0.2); border: 1px solid #f43f5e; color: #fda4af; }
+    .case { padding: 8px 12px; border-radius: 8px; margin-bottom: 6px; background: #1e293b; border-left: 4px solid #64748b; font-size: 14px; }
+    .case.ok { border-left-color: #10b981; }
+    .case.err { border-left-color: #f43f5e; background: rgba(244, 63, 94, 0.14); }
+    .detail { font-size: 12px; color: #cbd5e1; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <h1>🧠 思维逻辑馆 · 自动化题库与求解器自测</h1>
+  <div id="summary" class="summary">正在运行测试...</div>
+  <div id="results"></div>
+
+  <!-- Minimal hidden shell for app.js -->
+  <div style="display:none">
+    <section id="home-view"></section>
+    <section id="game-view"></section>
+    <div id="hub-total-solved"></div><div id="hub-streak-days"></div><div id="hub-mastered-count"></div><div id="hub-mastery-bar"></div>
+    <div id="daily-pick-card"></div><div id="category-chips"></div><div id="game-grid"></div>
+    <button id="btn-back-home"></button><div id="game-top-title"></div><div id="game-top-meta"></div>
+    <button id="btn-game-tutorial"></button><button id="btn-game-hint"></button>
+    <div id="tutorial-nudge"></div><button id="btn-nudge-open"></button><button id="btn-nudge-dismiss"></button>
+    <div id="hint-banner"></div><div id="game-stage"></div>
+    <div id="tutorial-modal"></div><div id="win-modal"><button id="win-home-btn"></button></div>
+    <div id="stats-modal"><button id="btn-open-stats"></button><button id="stats-close"></button><button id="stats-reset-btn"></button></div>
+    <div id="app-toast"></div>
+  </div>
+
+  <script src="../js/core/storage.js"></script>
+  <script src="../js/core/audio.js"></script>
+  <script src="../js/core/tutorial.js"></script>
+  <script src="../js/core/app.js"></script>
+  <script src="../js/lib/minesweeper-solver.js"></script>
+
+  <script src="../js/games/bulls-cows.js"></script>
+  <script src="../js/games/idiom-wordle.js"></script>
+  <script src="../js/games/nonogram.js"></script>
+  <script src="../js/games/killer-sudoku.js"></script>
+  <script src="../js/games/tents.js"></script>
+  <script src="../js/games/minesweeper.js"></script>
+  <script src="../js/games/zebra-detective.js"></script>
+  <script src="../js/games/knights-knaves.js"></script>
+  <script src="../js/games/lights-out.js"></script>
+  <script src="../js/games/sokoban.js"></script>
+
+  <script>
+    (function () {
+      const resultsEl = document.getElementById('results');
+      const summaryEl = document.getElementById('summary');
+      let passed = 0;
+      let failed = 0;
+
+      function assert(name, ok, detail) {
+        if (ok) passed++; else failed++;
+        const div = document.createElement('div');
+        div.className = 'case ' + (ok ? 'ok' : 'err');
+        div.innerHTML = `<div>${ok ? '✅ PASS' : '❌ FAIL'} · <b>${name}</b></div>` + (detail ? `<div class="detail">${detail}</div>` : '');
+        resultsEl.appendChild(div);
+      }
+
+      const games = window.LogicLab.getGames();
+      const map = {};
+      games.forEach(function (g) { map[g.id] = g; });
+
+      // 1. Registry & tutorials
+      assert('10 games registered', games.length === 10, `count=${games.length}`);
+      const tutMissing = games.filter(function (g) {
+        return !g.tutorial || !Array.isArray(g.tutorial.pages) || g.tutorial.pages.length < 4 || !Array.isArray(g.tutorial.quickTips) || g.tutorial.quickTips.length === 0;
+      }).map(function (g) { return g.id; });
+      assert('All 10 games have >=4 tutorial pages & quickTips', tutMissing.length === 0, tutMissing.join(', '));
+
+      // 2. Bulls & Cows
+      (function () {
+        const h = map['bulls-cows']._testHelpers;
+        const hist = [{ guess: '1234', A: 1, B: 1 }, { guess: '5678', A: 0, B: 2 }];
+        const cands = h.filterCandidates(4, hist);
+        const h1 = h.buildHint(4, hist, 1, function () {});
+        const h2 = h.buildHint(4, hist, 2, function () {});
+        assert('Bulls & Cows filterCandidates & 2-tier hints', cands.length > 0 && h1.level === 1 && h2.level === 2 && typeof h2.apply === 'function', `remaining=${cands.length}`);
+      })();
+
+      // 3. Idiom Wordle
+      (function () {
+        const h = map['idiom-wordle']._testHelpers;
+        const bad = h.IDIOMS.filter(function (i) { return !i.word || i.word.length !== 4 || !i.pinyin || !i.meaning || !i.clue; });
+        const target = h.IDIOMS[0];
+        const h1 = h.buildIdiomHint(target, [{ guess: '一二三四', marks: ['absent','absent','absent','absent'] }], 1, function () {});
+        const h2 = h.buildIdiomHint(target, [{ guess: '一二三四', marks: ['absent','absent','absent','absent'] }], 2, function () {});
+        assert('Idiom Wordle 80+ valid idioms & 2-tier hints', h.IDIOMS.length >= 80 && bad.length === 0 && h1.level === 1 && h2.level === 2, `idioms=${h.IDIOMS.length}, bad=${bad.length}`);
+      })();
+
+      // 4. Nonogram (all 15 puzzles uniquely line-solvable)
+      (function () {
+        const h = map['nonogram']._testHelpers;
+        const fails = [];
+        h.LEVELS.forEach(function (lvl) {
+          const res = h.solveUniquely(lvl.grid);
+          if (!res.solved) fails.push(lvl.id + ':' + res.reason);
+        });
+        assert('Nonogram all 15 puzzles 100% uniquely line-solvable', h.LEVELS.length === 15 && fails.length === 0, fails.join('; ') || '15/15 solved');
+      })();
+
+      // 5. Killer Sudoku (all 9 puzzles valid & unique)
+      (function () {
+        const h = map['killer-sudoku']._testHelpers;
+        const fails = [];
+        h.PUZZLES.forEach(function (p) {
+          const N = p.size;
+          const covered = new Set();
+          p.cages.forEach(function (cage) {
+            const digits = new Set();
+            let sum = 0;
+            cage.cells.forEach(function (rc) {
+              covered.add(rc[0] + ',' + rc[1]);
+              const v = p.solution[rc[0]][rc[1]];
+              if (digits.has(v)) fails.push(p.id + ' dup digit in cage');
+              digits.add(v);
+              sum += v;
+            });
+            if (sum !== cage.sum) fails.push(p.id + ' cage sum mismatch');
+          });
+          if (covered.size !== N * N) fails.push(p.id + ' cage coverage=' + covered.size);
+          const solCnt = h.countSolutions(p, 2);
+          if (solCnt !== 1) fails.push(p.id + ' solCnt=' + solCnt);
+        });
+        assert('Killer Sudoku all 9 puzzles valid cages & unique solution', h.PUZZLES.length === 9 && fails.length === 0, fails.join('; ') || '9/9 unique');
+      })();
+
+      // 6. Tents & Trees (all 12 puzzles valid pairing & non-adjacent)
+      (function () {
+        const h = map['tents']._testHelpers;
+        const fails = [];
+        h.LEVELS.forEach(function (lvl) {
+          const parsed = h.parseLevel(lvl);
+          if (parsed.trees.length !== parsed.solutionTents.length) fails.push(lvl.id + ' count mismatch');
+          if (h.hasAdjacentTents(parsed.solutionTents)) fails.push(lvl.id + ' adjacent tents');
+          if (!h.hasPerfectTreeMatching(parsed.trees, parsed.solutionTents)) fails.push(lvl.id + ' no tree matching');
+        });
+        assert('Tents all 12 puzzles valid 1-to-1 matching & non-adjacent', h.LEVELS.length === 12 && fails.length === 0, fails.join('; ') || '12/12 valid');
+      })();
+
+      // 7. Minesweeper No-Guess Solver
+      try {
+        const S = window.MinesweeperSolver;
+        const cfgs = [{ r: 8, c: 8, m: 10 }, { r: 10, c: 10, m: 18 }, { r: 12, c: 12, m: 28 }];
+        const fails = [];
+        cfgs.forEach(function (cfg) {
+          const sr = Math.floor(cfg.r / 2);
+          const sc = Math.floor(cfg.c / 2);
+          const start = sr * cfg.c + sc;
+          const b = S.generateNoGuessBoard(cfg.r, cfg.c, cfg.m, sr, sc);
+          const stateArr = new Uint8Array(cfg.r * cfg.c);
+          stateArr[start] = 1;
+          const nb = S.buildNeighbors(cfg.r, cfg.c);
+          const q = [start];
+          while (q.length) {
+            const cur = q.shift();
+            if (b.nums[cur] === 0) {
+              nb[cur].forEach(function (n) { if (stateArr[n] === 0 && !b.mines[n]) { stateArr[n] = 1; q.push(n); } });
+            }
+          }
+          const hint = S.findDeduction(cfg.r, cfg.c, cfg.m, b.nums, stateArr, nb);
+          if (!hint || (hint.safe.length === 0 && hint.mines.length === 0)) fails.push(`${cfg.r}x${cfg.c} no hint`);
+        });
+        assert('Minesweeper generateNoGuessBoard + logical hint on 8x8, 10x10, 12x12', fails.length === 0, fails.join('; ') || '3/3 ok');
+      } catch (e) {
+        assert('Minesweeper generateNoGuessBoard + logical hint on 8x8, 10x10, 12x12', false, String(e));
+      }
+
+      // 8. Zebra Detective (all 7 puzzles valid & steps match solution)
+      (function () {
+        const h = map['zebra-detective']._testHelpers;
+        const fails = [];
+        h.MYSTERIES.forEach(function (m) {
+          m.deductionSteps.forEach(function (st, idx) {
+            const match = m.solution.some(function (t) { return t[st.pair[0]] === st.a && t[st.pair[1]] === st.b; });
+            if (st.val === 'yes' && !match) fails.push(`${m.id} step ${idx} expected yes`);
+            if (st.val === 'no' && match) fails.push(`${m.id} step ${idx} expected no`);
+          });
+        });
+        assert('Zebra Detective all 7 mysteries & deductionSteps match solution', h.MYSTERIES.length === 7 && fails.length === 0, fails.join('; ') || '7/7 valid');
+      })();
+
+      // 9. Knights & Knaves (all 15 puzzles have EXACTLY 1 valid truth assignment)
+      (function () {
+        const h = map['knights-knaves']._testHelpers;
+        const fails = [];
+        h.PUZZLES.forEach(function (p) {
+          const valid = h.findValidAssignments(p);
+          if (valid.length !== 1) {
+            fails.push(`${p.id} validCount=${valid.length}`);
+          } else {
+            const eq = valid[0].every(function (v, idx) { return v === p.solution[idx]; });
+            if (!eq) fails.push(`${p.id} solution mismatch`);
+          }
+        });
+        assert('Knights & Knaves all 15 puzzles have EXACTLY 1 valid assignment', h.PUZZLES.length === 15 && fails.length === 0, fails.join('; ') || '15/15 unique');
+      })();
+
+      // 10. Lights Out GF(2) optimal solver (30 random boards: 3x3, 4x4, 5x5)
+      (function () {
+        const h = map['lights-out']._testHelpers;
+        const fails = [];
+        [3, 4, 5].forEach(function (sz) {
+          for (let t = 0; t < 10; t++) {
+            const g = h.generateSolvableBoard(sz);
+            const sol = h.solveOptimal(g, sz);
+            if (!sol) { fails.push(`${sz}x${sz} #${t} null`); continue; }
+            sol.forEach(function (p) { h.toggleCell(g, sz, p.r, p.c); });
+            if (!h.isAllOff(g)) fails.push(`${sz}x${sz} #${t} not cleared`);
+          }
+        });
+        assert('Lights Out GF(2) optimal solver clears 30 generated boards', fails.length === 0, fails.join('; ') || '30/30 solved');
+      })();
+
+      // 11. Sokoban (all 12 levels legally solved by their solution string)
+      (function () {
+        const h = map['sokoban']._testHelpers;
+        const fails = [];
+        h.LEVELS.forEach(function (lvl) {
+          let st = h.parseMap(lvl.map);
+          let goalCnt = 0;
+          for (let r = 0; r < st.H; r++) for (let c = 0; c < st.W; c++) if (st.goals[r][c]) goalCnt++;
+          if (goalCnt !== st.boxes.size) fails.push(`${lvl.id} boxes=${st.boxes.size} goals=${goalCnt}`);
+          for (let i = 0; i < lvl.solution.length; i++) {
+            st = h.stepState(st, lvl.solution[i]);
+            if (!st) { fails.push(`${lvl.id} illegal move at ${i} (${lvl.solution[i]})`); break; }
+          }
+          if (st && !h.isSolvedState(st)) fails.push(`${lvl.id} not solved after solution`);
+        });
+        assert('Sokoban all 12 levels legally solved by solution paths', h.LEVELS.length === 12 && fails.length === 0, fails.join('; ') || '12/12 solved');
+      })();
+
+      summaryEl.className = 'summary ' + (failed === 0 ? 'pass' : 'fail');
+      summaryEl.textContent = failed === 0
+        ? `🎉 全部 ${passed} 项自动化测试通过！（0 失败）`
+        : `⚠️ ${passed} 项通过，${failed} 项失败`;
+      window.__SELFTEST_RESULT__ = { passed: passed, failed: failed };
+    })();
+  </script>
+</body>
+</html>
